@@ -37,6 +37,10 @@ def close_db() -> None:
     _session_factory = None
 
 
+def get_session_factory() -> Optional[sessionmaker[Session]]:
+    return _session_factory
+
+
 def get_db_session() -> Generator[Session, None, None]:
     if _session_factory is None:
         raise RuntimeError("Database session factory is not initialized")

@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.routes.gateway import router as gateway_router
 from app.api.routes.health import router as health_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
 
     api_prefix = f"/api/{settings.api_version}"
     app.include_router(health_router, prefix=api_prefix)
+    app.include_router(gateway_router, prefix=api_prefix)
 
     return app
 

@@ -1,3 +1,8 @@
+import {
+  ChatCompletionRequest,
+  ChatCompletionResponse,
+  ModelsListResponse,
+} from '../types/gateway';
 import { HealthResponse, ReadinessResponse } from '../types/health';
 
 const DEFAULT_API_BASE = 'http://localhost:8000';
@@ -11,13 +16,15 @@ export function getApiBaseUrl(): string {
 
 export class ApiError extends Error {
   status: number;
+  errorCategory?: string;
   payload?: unknown;
 
-  constructor(message: string, status: number, payload?: unknown) {
+  constructor(message: string, status: number, payload?: unknown, errorCategory?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.payload = payload;
+    this.errorCategory = errorCategory;
   }
 }
 
@@ -56,5 +63,39 @@ export const healthApi = {
       throw new ApiError(`Readiness check failed with status ${response.status}`, response.status);
     }
     return { ok: response.ok, data };
+  },
+};
+
+export const gatewayApi = {
+  getModels: (signal?: AbortSignal) => fetchJson<ModelsListResponse>('/api/v1/models', signal),
+  chatCompletion: async (
+    payload: ChatCompletionRequest,
+    signal?: AbortSignal
+  ): Promise<ChatCompletionResponse> => {
+    const url = `${getApiBaseUrl()}/api/v1/chat/completions`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const detail =
+        data && typeof data === 'object' && 'detail' in data
+          ? String((data as { detail: unknown }).detail)
+          : `Gateway request failed with status ${response.status}`;
+      const errorCategory =
+        data && typeof data === 'object' && 'error_category' in data
+          ? String((data as { error_category: unknown }).error_category)
+          : undefined;
+      throw new ApiError(detail, response.status, data, errorCategory);
+    }
+
+    return data as ChatCompletionResponse;
   },
 };

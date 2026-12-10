@@ -4,7 +4,7 @@
 
 ORQESTRA is an enterprise AI Infrastructure, LLMOps, and Agent Intelligence platform designed to route, evaluate, observe, and scale LLM workloads across OpenAI, Anthropic, Google Gemini, and locally hosted models (via Ollama).
 
-> **Current Phase:** Phase 1 — Foundation & Infrastructure
+> **Current Phase:** Phase 4 — Multi-LLM Gateway Implementation (built on Phase 1 Foundation)
 
 ---
 
@@ -18,9 +18,9 @@ Modern AI engineering teams struggle with fragmented LLM tooling: separate gatew
 | --- | --- | --- |
 | **Overview** | Active (Phase 1) | Live backend, PostgreSQL, and Redis health monitoring |
 | **Settings & Design System** | Active (Phase 1) | White-first Day theme, Midnight Night theme, System mode |
-| **Playground** | Planned (Post-Phase 1) | Interactive multi-provider prompt sandbox |
-| **Model Router** | Planned (Post-Phase 1) | Policy-driven routing, fallbacks, and latency/cost optimization |
-| **Model Arena** | Planned (Post-Phase 1) | Side-by-side output comparison and preference scoring |
+| **Playground** | Active (Phase 4) | Interactive multi-provider prompt execution via `/api/v1/chat/completions` |
+| **Model Arena** | Active (Phase 4) | Side-by-side live gateway comparison across providers |
+| **Model Router** | Planned (Future Phase) | Policy-driven routing, fallbacks, and latency/cost optimization |
 | **Agent Evaluations** | Planned (Post-Phase 1) | Automated agent test suites and regression assertions |
 | **Observability** | Planned (Post-Phase 1) | Distributed traces, spans, and execution logs |
 | **Cost Analytics** | Planned (Post-Phase 1) | Token attribution and budget controls |
@@ -141,6 +141,64 @@ pytest -v
 cd frontend
 npm test
 ```
+
+## Multi-LLM Gateway (Phase 4)
+
+### Gateway Architecture
+- **Provider Abstraction (`backend/app/providers/`)**: Independent adapters (`OpenAIAdapter`, `AnthropicAdapter`, `GeminiAdapter`, `OllamaAdapter`) implementing `BaseProviderAdapter` with isolated error normalization, timeout handling, and availability checks.
+- **Model Registry (`backend/app/services/model_registry.py`)**: Stores provider, model ID, display name, timestamped configurable input/output pricing (when applicable), context window, capabilities, and enabled status.
+- **Telemetry (`backend/app/database/models.py`)**: Logs request ID, provider, model, timestamp, latency, status, token usage, estimated cost, and error category to PostgreSQL (`gateway_requests`). Prompt content logging is disabled by default (`GATEWAY_LOG_PROMPT_CONTENT=false`).
+
+### Supported Providers & Environment Variables
+- `OPENAI_API_KEY` — OpenAI (`gpt-4o-mini`, `gpt-4o`)
+- `ANTHROPIC_API_KEY` — Anthropic Claude (`claude-3-5-haiku-latest`, `claude-3-5-sonnet-latest`)
+- `GEMINI_API_KEY` — Google Gemini (`gemini-2.0-flash`, `gemini-1.5-pro`)
+- `OLLAMA_BASE_URL` — Local Ollama (default `http://localhost:11434`, no cloud API key required)
+
+### Gateway API Endpoints
+
+- `GET /api/v1/providers` — Non-sensitive provider configuration & availability status
+- `GET /api/v1/models` — Registered models and provider availability
+- `POST /api/v1/chat/completions` — Unified normalized chat completions endpoint
+
+#### Example Request
+```json
+{
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "messages": [
+    { "role": "system", "content": "You are a concise assistant." },
+    { "role": "user", "content": "Explain circuit breakers in one sentence." }
+  ],
+  "temperature": 0.2,
+  "max_tokens": 128
+}
+```
+
+#### Example Response
+```json
+{
+  "request_id": "req_a1b2c3d4e5f67890",
+  "provider": "openai",
+  "model": "gpt-4o-mini",
+  "content": "A circuit breaker stops cascading failures by halting calls to a failing dependency until it recovers.",
+  "input_tokens": 24,
+  "output_tokens": 18,
+  "total_tokens": 42,
+  "estimated_cost": 0.0000144,
+  "latency_ms": 312.4,
+  "finish_reason": "stop"
+}
+```
+
+### Local Ollama Setup
+1. Install Ollama from https://ollama.com and start the local server (`ollama serve`).
+2. Pull a model (e.g., `ollama pull llama3.2`).
+3. Ensure `OLLAMA_BASE_URL=http://localhost:11434` is set in `.env`. No cloud API key is required.
+
+### Current Limitations
+- Streaming responses (SSE) are not yet implemented in Phase 4.
+- Intelligent routing, automatic model selection, and agent evaluations are reserved for subsequent phases.
 
 ## Future Roadmap
 

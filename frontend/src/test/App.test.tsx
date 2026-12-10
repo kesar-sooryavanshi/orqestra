@@ -90,8 +90,8 @@ describe('ORQESTRA Phase 1 Frontend', () => {
 
     renderApp();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Playground' }));
-    expect(await screen.findByText(/Playground is not yet active in Phase 1/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'Model Router' }));
+    expect(await screen.findByText(/Model Router is not yet active in Phase 1/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(await screen.findByText('Appearance')).toBeInTheDocument();

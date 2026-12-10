@@ -19,7 +19,7 @@ export const NAV_ITEMS: NavRouteItem[] = [
     label: 'Playground',
     section: 'workspace',
     description: 'Interactive prompt testing across connected LLM providers',
-    phaseStatus: 'planned',
+    phaseStatus: 'active',
   },
   {
     path: '/router',
@@ -32,8 +32,8 @@ export const NAV_ITEMS: NavRouteItem[] = [
     path: '/arena',
     label: 'Model Arena',
     section: 'workspace',
-    description: 'Side-by-side model output comparison and human preference scoring',
-    phaseStatus: 'planned',
+    description: 'Side-by-side model output comparison across connected providers',
+    phaseStatus: 'active',
   },
   {
     path: '/evaluations',
